@@ -16,8 +16,8 @@ plain `IO::Async::Notifier`) — do not introduce it.
 
 Two roles only: `net-async-mcp-run-worker` (implement, refactor, debug, test) and
 `net-async-mcp-run-release-manager` (commit, `Changes`, card → done, pre-release audit).
-Both get this skill and the Perl/MCP/IO::Async set force-loaded via `briefing.skills`.
-The orchestrating main agent gets **no briefing** — it coordinates, inspects, plans,
+Both get this skill and the Perl/MCP/IO::Async set force-loaded via `skills:`.
+The orchestrating main agent gets **no preloaded skills** — it coordinates, inspects, plans,
 reviews diffs, runs tests and edits non-behavioral docs, and delegates anything
 behavior-relevant here. Reason: the classification of "behavior-relevant" is too subtle
 to guess without that skill set in context, and an unbriefed hand inside `lib/` breaks
