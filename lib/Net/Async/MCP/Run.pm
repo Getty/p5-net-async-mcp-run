@@ -191,6 +191,7 @@ async sub _execute_command {
 
     my $timed_out = 0;
     my $exit_code;
+    my $signal;
     my $stdout = '';
     my $stderr = '';
     my $done_future = $self->loop->new_future;
@@ -224,7 +225,8 @@ async sub _execute_command {
         },
         on_finish => sub {
             my ( $pid, $status ) = @_;
-            $exit_code = $status >> 8;
+            $signal    = $status & 127;
+            $exit_code = $signal ? 128 + $signal : $status >> 8;
             $done_future->done($exit_code) unless $done_future->is_ready;
         },
     );
@@ -265,7 +267,7 @@ async sub _execute_command {
         exit_code => $exit_code // 0,
         stdout    => $stdout,
         stderr    => $stderr,
-        error     => undef,
+        error     => $signal ? "Command killed by signal $signal" : undef,
     };
 }
 
@@ -393,7 +395,9 @@ assembled from the command's exit code and captured output:
 
 The C<=== STDERR ===> section is B<captured and included> whenever the
 command wrote anything to standard error; it is omitted when standard error
-was empty. C<isError> is true when the exit code is non-zero. On timeout the
+was empty. C<isError> is true when the exit code is non-zero. A command killed by a signal
+reports exit code C<128 + signal> (the shell convention) and an
+C<=== ERROR ===> section naming the signal. On timeout the
 result carries exit code 124, empty stdout and stderr, and an C<=== ERROR ===>
 section.
 
