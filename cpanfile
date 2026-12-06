@@ -3,6 +3,7 @@ requires 'IO::Async';
 requires 'JSON::MaybeXS';
 requires 'MCP::Run', '0.108';
 requires 'Net::Async::MCP::Server';
+requires 'parent';
 
 on test => sub {
   requires 'Test2::V0';
