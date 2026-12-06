@@ -386,6 +386,13 @@ was empty. C<isError> is true when the exit code is non-zero. On timeout the
 result carries exit code 124, empty stdout and stderr, and an C<=== ERROR ===>
 section.
 
+=head1 PLATFORMS
+
+Linux, the BSDs, macOS, Solaris and Cygwin. Native Windows (C<MSWin32>) is
+not supported: L<IO::Async::Process> needs C<fork>, which native Windows does
+not have. C<Makefile.PL> reports C<OS unsupported> on it and writes no
+Makefile. Cygwin has C<fork> and stays supported.
+
 =head1 SEE ALSO
 
 L<Net::Async::MCP::Server>, L<IO::Async::Notifier>, L<Future::AsyncAwait>.

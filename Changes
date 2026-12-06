@@ -2,6 +2,8 @@ Revision history for Net-Async-MCP-Run
 
 {{$NEXT}}
 
+  - Makefile.PL reports OS unsupported on native Windows, which has no
+    fork; Cygwin stays supported.
   - Requires parent, which the modules use; perl ships it from 5.10.1 on.
   - Requires MCP::Run 0.108.
   - Document that allowed_commands checks only the first word and that
