@@ -1,0 +1,28 @@
+---
+class: standard
+completed: 2026-12-06T21:31:26Z
+created: 2026-12-06T21:22:27Z
+id: 12
+priority: high
+started: 2026-12-06T21:22:49Z
+status: done
+tags:
+- windows
+- smoke
+title: 'Windows: IO::Async::Process cannot fork, eight tests fail'
+updated: 2026-12-06T21:31:26Z
+---
+
+On native Windows (Strawberry perl 5.42, MSWin32) every test that runs a command fails: IO::Async::Process dies with "POSIX fork() is not available" (t/20, t/30, t/40, t/50, t/60, t/70, t/80, t/85). Running commands is what the dist does, so it cannot work there.
+
+Done when:
+- on MSWin32, Makefile.PL prints "OS unsupported: ..." and exits 0 without writing a Makefile, so CPAN testers grade NA (dist.ini: no_makemaker = 1 plus [MakeMaker::Awesome] header lines, the pattern Alien-gettext uses);
+- a test checks the guard (faked $^O, and the generated Makefile.PL when present);
+- POD names the supported platforms (Cygwin has fork and is not affected);
+- a Changes line, phrased positively, without card number.
+
+2026-12-06 21:28 Done: dist.ini no_makemaker + MakeMaker::Awesome header guard (OS unsupported on MSWin32, exit 0), t/90-windows.t, POD PLATFORMS, Changes line. Red vs old dist.ini by behaviour (guard runs through, 'reached'); green: dzil test 43 tests, prove -lr t/ 42 tests. Template's 'no Makefile' check replaced by unchanged-mtime check since dzil test already ran Makefile.PL.
+
+Committed as 05cefec; prove -lr 42 tests, dzil test 43 tests, all green.
+
+2026-12-06 21:31 Merged 05cefec to main (hub), Changes wording in 453bb0e.
