@@ -8,6 +8,7 @@ use parent 'Net::Async::MCP::Server';
 
 use IO::Async::Loop;
 use IO::Async::Process;
+use POSIX ();
 use IO::Async::Timer::Countdown;
 use Future::AsyncAwait;
 use Net::Async::MCP::Server::Transport::Stdio;
@@ -204,7 +205,11 @@ async sub _execute_command {
     }
 
     my $process = IO::Async::Process->new(
-        command => [ '/bin/sh', '-c', $full_command ],
+        code    => sub {
+            # own process group, so the timeout can signal the whole tree
+            POSIX::setpgid( 0, 0 );
+            exec '/bin/sh', '-c', $full_command or POSIX::_exit(127);
+        },
         stdout  => {
             via => 'pipe_read',
             on_read => sub {
@@ -231,22 +236,45 @@ async sub _execute_command {
         },
     );
 
+    my $grace;
+    my $kill_grace = 1;
     my $timer = IO::Async::Timer::Countdown->new(
         delay => $timeout,
         on_expire => sub {
             $timed_out = 1;
-            $process->kill('TERM');
+            my $pgid = $process->pid;
+            CORE::kill( 'TERM', -$pgid );
+            $grace->start;
+        },
+    );
+
+    # grace period over: KILL the group, and give up waiting for pipes
+    # that a process outside the group may still hold
+    my $stage = 0;
+    $grace = IO::Async::Timer::Countdown->new(
+        delay     => $kill_grace,
+        on_expire => sub {
+            if ( !$stage++ ) {
+                CORE::kill( 'KILL', -$process->pid );
+                $grace->start;
+            }
+            else {
+                $done_future->done(124) unless $done_future->is_ready;
+            }
         },
     );
 
     $self->add_child( $process );
     $self->add_child( $timer );
+    $self->add_child( $grace );
     $timer->start;
 
     await $done_future;
 
     $timer->stop;
+    $grace->stop;
     $self->remove_child( $timer );
+    $self->remove_child( $grace );
     $self->remove_child( $process );
 
     if ( $timed_out ) {
@@ -334,7 +362,11 @@ Default working directory for command execution. Can be overridden per-invocatio
 
 =head2 timeout
 
-Default timeout in seconds. Defaults to 30.
+Default timeout in seconds. Defaults to 30. The command runs in its own
+process group; on timeout the group gets C<TERM>, and C<KILL> one second
+later, and the call returns with exit code 124 no later than two seconds
+after the timeout, even if a process outside the group holds the output
+pipes.
 
 =head2 compress
 
