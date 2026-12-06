@@ -338,16 +338,24 @@ sub run_stdio {
 
 =head1 ATTRIBUTES
 
-=head2 name (required)
+=head2 name
 
-The server name exposed via MCP protocol.
+The server name exposed via MCP protocol. Optional; defaults to
+C<NetAsyncMCPServer>.
 
 =head2 allowed_commands
 
 ArrayRef of command names (first words) that are permitted. Commands not in
 this list are rejected with an error result.
 
-    $server->allowed_commands(['ls', 'cat', 'grep']);
+    my $server = Net::Async::MCP::Run->new(
+        allowed_commands => ['ls', 'cat', 'grep'],
+    );
+
+    $server->configure( allowed_commands => ['ls', 'cat'] );
+
+The C<allowed_commands> accessor is read-only; to change the list on an
+existing server, pass it to C<configure>.
 
 B<This is a filter, not a sandbox.> Only the first whitespace-separated token
 of the command is checked against the list; the full command string is then
@@ -377,10 +385,20 @@ Enable output compression via L<MCP::Run::Compress>.
 
 Coderef that validates a command before execution.
 
-    $server->validator(sub ($cmd, $dir) {
-        return 1 if $cmd =~ /^ls|^cat|^grep/;
-        return "blocked by policy";
-    });
+    my $server = Net::Async::MCP::Run->new(
+        validator => sub {
+            my ( $cmd, $dir ) = @_;
+            return 1 if $cmd =~ /^(?:ls|cat|grep)\b/;
+            return 'blocked by policy';
+        },
+    );
+
+The coderef is called with the command and the working directory. Only a
+return value that stringifies to exactly C<1> allows the command. Any other
+true value (C<2>, C<ok>) blocks it and is shown to the client as the error
+text; C<undef> blocks it with the generic message C<Command blocked by
+validator>. The accessor is read-only; set the validator in the constructor
+or with C<configure>.
 
 =head1 METHODS
 

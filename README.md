@@ -33,28 +33,36 @@ Extends L<Net::Async::MCP::Server> with a command execution tool.
 
 # ATTRIBUTES
 
-## name (required)
+## name
 
-The server name exposed via MCP protocol.
+The server name exposed via MCP protocol. Optional; defaults to
+`NetAsyncMCPServer`.
 
 ## allowed_commands
 
 ArrayRef of command names (first words) that are permitted. Commands not in
 this list are rejected with an error result.
 
-    $server->allowed_commands(['ls', 'cat', 'grep']);
+    my $server = Net::Async::MCP::Run->new(
+        allowed_commands => ['ls', 'cat', 'grep'],
+    );
+
+    $server->configure( allowed_commands => ['ls', 'cat'] );
+
+The `allowed_commands` accessor is read-only; to change the list on an
+existing server, pass it to `configure`.
 
 ## working_directory
 
 Default working directory for command execution. Can be overridden per-invocation.
 
-    $server->working_directory('/var/data');
+    $server->configure( working_directory => '/var/data' );
 
 ## timeout
 
 Default timeout in seconds. Defaults to 30.
 
-    $server->timeout(60);
+    $server->configure( timeout => 60 );
 
 ## compress
 
@@ -64,16 +72,22 @@ Enable output compression via L<MCP::Run::Compress>.
 
 Coderef that validates a command before execution.
 
-    $server->validator(sub ($cmd, $dir) {
-        return 1 if $cmd =~ /^ls|^cat|^grep/;
-        return "blocked by policy";
-    });
+    my $server = Net::Async::MCP::Run->new(
+        validator => sub {
+            my ( $cmd, $dir ) = @_;
+            return 1 if $cmd =~ /^(?:ls|cat|grep)\b/;
+            return 'blocked by policy';
+        },
+    );
+
+The coderef is called with the command and the working directory. Only a
+return value that stringifies to exactly `1` allows the command. Any other
+true value (`2`, `ok`) blocks it and is shown to the client as the error
+text; `undef` blocks it with the generic message `Command blocked by
+validator`. The accessor is read-only; set the validator in the constructor
+or with `configure`.
 
 # METHODS
-
-## async method initialize()
-
-Performs MCP server initialization.
 
 ## async method list_tools()
 
