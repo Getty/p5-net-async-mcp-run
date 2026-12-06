@@ -1,0 +1,38 @@
+---
+class: standard
+completed: 2026-12-06T23:31:31Z
+created: 2026-10-06T19:46:02Z
+id: 10
+priority: low
+started: 2026-12-06T23:10:50Z
+status: done
+tags:
+- bug
+- validation
+- review-2026-10-06
+title: 'allowed_commands rejects a command with leading whitespace as "Command not
+  allowed: '
+updated: 2026-12-06T23:31:31Z
+---
+
+## What is wrong
+
+`_validate_command` takes the program name with `( split /\s+/, $command )[0]` (`lib/Net/Async/MCP/Run.pm:165`). With a pattern (not the special `' '`), `split` keeps a leading empty field, so a command that starts with a space or newline yields `''`:
+
+    allowed_commands => ['ls'];  command => ' ls /dev/null'
+    # isError, "Command not allowed: "
+
+Models regularly emit commands with a leading newline or indentation. The error text names no program, which makes it hard to self-correct.
+
+## Done
+
+Leading whitespace is trimmed before the program is extracted (`split ' ', $command`), and `t/30-allowed_commands.t` covers it.
+
+---
+Fleet review 2026-10-06 · kind: bug · confidence: verified
+
+2026-12-06 23:21 Done: _validate_command uses split ' ' (leading space/newline/tab ignored); blank command returns 'Empty command' (was undef warnings). New subtests in t/30 red vs HEAD lib (6 of 9 asserts failed), green now; prove -lr t/ 53 tests pass. Also found: with no allowed_commands, a blank command goes straight to the shell unvalidated (unchanged).
+
+Commit d8afd25; Test rot gegen altes lib (2 von 5 Subtests, 13 Assertions), Suite grün (14 Dateien, 53 Tests)
+
+2026-12-06 23:31 Merged d8afd25 to main (hub). Suite 67 tests green, also against Net-Async-MCP-Server 0.003 from CPAN.
