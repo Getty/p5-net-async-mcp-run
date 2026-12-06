@@ -6,9 +6,11 @@ use warnings;
 
 use parent 'Net::Async::MCP::Server';
 
+use IO::Async::Loop;
 use IO::Async::Process;
 use IO::Async::Timer::Countdown;
 use Future::AsyncAwait;
+use Net::Async::MCP::Server::Transport::Stdio;
 
 our $VERSION = '0.002';
 
@@ -366,6 +368,15 @@ Executes the specified tool. For 'run' tool:
         working_directory => '/tmp',
         timeout => 10,
     });
+
+=head2 method run_stdio(%params)
+
+Class method. Creates a server from C<%params> (the same arguments as
+C<new>), adds it to a new L<IO::Async::Loop> and serves newline-delimited
+JSON-RPC on standard input and output through
+L<Net::Async::MCP::Server::Transport::Stdio> until standard input closes:
+
+    Net::Async::MCP::Run->run_stdio( name => 'my-server' );
 
 =head2 Run tool output
 

@@ -2,26 +2,38 @@
 use strict;
 use warnings;
 use Test::More;
-use IO::Async::Loop;
-use JSON::MaybeXS qw( encode_json decode_json );
+use IPC::Open3;
+use Symbol qw( gensym );
+use JSON::MaybeXS qw( decode_json );
 
-use Net::Async::MCP::Run;
-use Net::Async::MCP::Server::Transport::Stdio;
+# The child loads only Net::Async::MCP::Run, so run_stdio has to bring in
+# its own loop and transport.
+my @cmd = (
+  $^X, ( map { "-I$_" } @INC ), '-MNet::Async::MCP::Run', '-e',
+  'Net::Async::MCP::Run->run_stdio( name => q(stdio-test) )',
+);
 
-my $loop = IO::Async::Loop->new;
+subtest 'run_stdio serves a request on stdin/stdout' => sub {
+  my $err = gensym;
+  my $pid = open3( my $in, my $out, $err, @cmd );
+  my $reply;
+  my $timed_out;
+  local $SIG{ALRM} = sub { $timed_out = 1; kill 'KILL', $pid };
+  alarm 20;
+  print {$in} q({"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}).'' . "\n";
+  close $in;
+  $reply = <$out>;
+  my $stderr = do { local $/; <$err> } // '';
+  waitpid $pid, 0;
+  alarm 0;
 
-subtest 'Transport::Stdio - instantiation and basic properties' => sub {
-    my $server = Net::Async::MCP::Run->new(
-        name => 'test-server',
-    );
-    $loop->add($server);
-
-    my $transport = Net::Async::MCP::Server::Transport::Stdio->new(
-        server => $server,
-    );
-
-    ok( $transport, 'transport created' );
-    is( $transport->server, $server, 'server accessor works' );
+  ok !$timed_out, 'child finished after stdin closed';
+  unlike $stderr, qr/Can't locate object method/, 'no missing-method error';
+  ok defined $reply, 'got a reply line' or diag $stderr;
+  my $msg = eval { decode_json( $reply // '' ) } || {};
+  is $msg->{id}, 1, 'reply answers the request';
+  ok $msg->{result} && !$msg->{error}, 'discover returns a result' or diag $reply;
+  is $? >> 8, 0, 'clean exit';
 };
 
 done_testing;
