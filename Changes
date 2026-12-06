@@ -2,6 +2,7 @@ Revision history for Net-Async-MCP-Run
 
 {{$NEXT}}
 
+  - Requires MCP::Run 0.108.
   - Document that allowed_commands checks only the first word and that
     the validator coderef is the place for full command policy
   - Command transformation via L<MCP::Run::Compress> (e.g. Co-Authored-By injection)

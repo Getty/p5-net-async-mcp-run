@@ -1,7 +1,7 @@
 requires 'Future::AsyncAwait';
 requires 'IO::Async';
 requires 'JSON::MaybeXS';
-requires 'MCP::Run';
+requires 'MCP::Run', '0.108';
 requires 'Net::Async::MCP::Server';
 
 on test => sub {
