@@ -165,7 +165,8 @@ sub _validate_command {
     my ( $self, $command, $working_directory ) = @_;
 
     if ( @{ $self->allowed_commands } > 0 ) {
-        my $program = ( split /\s+/, $command )[0];
+        my $program = ( split ' ', $command // '' )[0];
+        return 'Empty command' unless defined $program;
         my $allowed = 0;
         for my $allowed_cmd ( @{ $self->allowed_commands } ) {
             if ( $program eq $allowed_cmd ) {
